@@ -6,12 +6,24 @@
 set -euo pipefail
 
 NAME="${1:?usage: add-client.sh <client-name>}"
+case "$NAME" in
+  *[!A-Za-z0-9_-]*|"") echo "Invalid client name: $NAME" >&2; exit 1 ;;
+esac
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJ_DIR="$(dirname "$SCRIPT_DIR")"
 KEY_DIR="$PROJ_DIR/keys"
 SERVER_PUB="$(cat "$KEY_DIR/server.pub")"
-# Next free IP = count existing client keys + 1
-NEXT_IP=$(( $(ls "$KEY_DIR"/client*.key 2>/dev/null | wc -l) + 1 ))
+mkdir -p "$KEY_DIR" "$PROJ_DIR/clients"
+
+# Pick the lowest free host address in 10.8.0.0/24, starting at .2.
+# Used addresses come from existing client configs and the live peer list,
+# so an address already assigned to a client is never handed out again.
+USED=" $(grep -rhoE '10\.8\.0\.[0-9]+' "$PROJ_DIR/clients" /etc/wireguard/wg0.conf 2>/dev/null | sort -u | tr '\n' ' ') "
+NEXT_IP=2
+while case "$USED" in *" 10.8.0.$NEXT_IP "*) true ;; *) false ;; esac; do
+  NEXT_IP=$((NEXT_IP + 1))
+  if [ "$NEXT_IP" -gt 254 ]; then echo "No free addresses in 10.8.0.0/24" >&2; exit 1; fi
+done
 CLIENT_IP="10.8.0.${NEXT_IP}"
 
 umask 077

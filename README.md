@@ -8,7 +8,7 @@ and hostnames are placeholders.
 **What this demonstrates:** WireGuard crypto-key routing, peer key management,
 Linux firewall (nftables) design, NAT/masquerade for client internet access,
 split/full-tunnel routing, internal DNS (dnsmasq), and end-to-end validation of
-the full path: handshake → routing → DNS → internet egress.
+the full path: handshake, routing, DNS, internet egress.
 
 ```
                     ┌─────────────────────────────┐
@@ -57,10 +57,12 @@ sudo ./scripts/add-client.sh alice
 
 ## Security notes
 
-- Private keys are **never committed** (see `.gitignore`). Only `.example`
-  templates with placeholders live in this repo.
-- `wg0` accepts only authenticated peers; the host firewall drops everything
-  inbound except UDP 51820 and established connections.
+- Only `.example` templates with placeholders live in this repo. Test key
+  material was committed by mistake in October 2026, removed on 2026-12-28,
+  and must be treated as burned: never reuse those keys anywhere.
+- `wg0` accepts only authenticated peers. The host firewall drops inbound
+  traffic except WireGuard on UDP 51820, DNS and ping from VPN clients, SSH
+  from VPN clients only, and established connections.
 ## Testing it
 
 - Server and client configs pass `wg-quick strip` with no errors.
